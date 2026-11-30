@@ -81,3 +81,7 @@ export function fanfare() {
 export function doom() {
   ;[392, 370, 349, 262].forEach((f, i) => tone({ type: 'sawtooth', from: f, start: i * 0.22, dur: 0.4, gain: 0.12, filter: 900 }))
 }
+
+export function achievement() {
+  ;[784, 1175].forEach((f, i) => tone({ type: 'sine', from: f, start: 0.5 + i * 0.14, dur: 0.45, gain: 0.22 }))
+}

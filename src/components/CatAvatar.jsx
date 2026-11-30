@@ -20,7 +20,7 @@ function Eyes({ mood, color }) {
   }
   return pts.map((x) => (
     <g key={x}>
-      <ellipse cx={x} cy="80" rx="9.5" ry="10.5" fill={color} stroke="#2a1a1f" strokeWidth="1.5" />
+      <ellipse cx={x} cy="80" rx="9.5" ry="10.5" fill={color} stroke="#15121e" strokeWidth="2.5" />
       {mood === 'shock' ? (
         <circle cx={x} cy="80" r="6" fill="#1b1216" />
       ) : (
@@ -88,7 +88,7 @@ export default function CatAvatar({ cat, mood = 'neutral', size = 200, x, y, ani
   const eye = eyeColors.find((c) => c.id === cat.eyes)?.color || eyeColors[0].color
   const dark = coat === '#2f2c38'
   const stripe = dark ? shade(coat, 0.22) : shade(coat, -0.28)
-  const outline = shade(coat, -0.45)
+  const outline = '#15121e'
   const white = '#fbf7f0'
   const pattern = cat.pattern
   const clipId = `clip-${uid}`
@@ -103,7 +103,7 @@ export default function CatAvatar({ cat, mood = 'neutral', size = 200, x, y, ani
       className={`cat ${animated ? 'cat-animated' : ''} ${className}`}
       style={{ color: coat }}
       role="img"
-      aria-label={`${cat.name}, the defendant`}
+      aria-label={cat.name}
     >
       <defs>
         <clipPath id={clipId}>
@@ -111,14 +111,14 @@ export default function CatAvatar({ cat, mood = 'neutral', size = 200, x, y, ani
           <circle cx="100" cy="84" r="44" />
         </clipPath>
       </defs>
-      <path className="cat-tail" d="M140 170 Q190 168 178 120 Q172 98 160 104" stroke={coat} strokeWidth="15" fill="none" strokeLinecap="round" />
-      <path className="cat-tail" d="M140 170 Q190 168 178 120 Q172 98 160 104" stroke={outline} strokeWidth="1.5" fill="none" strokeLinecap="round" opacity="0.4" />
-      <ellipse cx="100" cy="146" rx="50" ry="46" fill={coat} stroke={outline} strokeWidth="2" />
-      <path d="M62 50 L58 14 L92 40 Z" fill={coat} stroke={outline} strokeWidth="2" strokeLinejoin="round" />
-      <path d="M138 50 L142 14 L108 40 Z" fill={coat} stroke={outline} strokeWidth="2" strokeLinejoin="round" />
+      <path className="cat-tail" d="M140 170 Q190 168 178 120 Q172 98 160 104" stroke={outline} strokeWidth="21" fill="none" strokeLinecap="round" />
+      <path className="cat-tail" d="M140 170 Q190 168 178 120 Q172 98 160 104" stroke={coat} strokeWidth="14" fill="none" strokeLinecap="round" />
+      <ellipse cx="100" cy="146" rx="50" ry="46" fill={coat} stroke={outline} strokeWidth="3.5" />
+      <path d="M62 50 L58 14 L92 40 Z" fill={coat} stroke={outline} strokeWidth="3.5" strokeLinejoin="round" />
+      <path d="M138 50 L142 14 L108 40 Z" fill={coat} stroke={outline} strokeWidth="3.5" strokeLinejoin="round" />
       <path d="M66 44 L64 24 L84 40 Z" fill="#f2a7b8" />
       <path d="M134 44 L136 24 L116 40 Z" fill="#f2a7b8" />
-      <circle cx="100" cy="84" r="44" fill={coat} stroke={outline} strokeWidth="2" />
+      <circle cx="100" cy="84" r="44" fill={coat} stroke={outline} strokeWidth="3.5" />
       <g clipPath={`url(#${clipId})`}>
         {pattern === 'tabby' && (
           <g stroke={stripe} strokeWidth="5" strokeLinecap="round" fill="none">
@@ -153,8 +153,8 @@ export default function CatAvatar({ cat, mood = 'neutral', size = 200, x, y, ani
           </g>
         )}
       </g>
-      <ellipse cx="82" cy="186" rx="15" ry="9" fill={pattern === 'tuxedo' ? white : coat} stroke={outline} strokeWidth="2" />
-      <ellipse cx="118" cy="186" rx="15" ry="9" fill={pattern === 'tuxedo' ? white : coat} stroke={outline} strokeWidth="2" />
+      <ellipse cx="82" cy="186" rx="15" ry="9" fill={pattern === 'tuxedo' ? white : coat} stroke={outline} strokeWidth="3.5" />
+      <ellipse cx="118" cy="186" rx="15" ry="9" fill={pattern === 'tuxedo' ? white : coat} stroke={outline} strokeWidth="3.5" />
       <circle cx="74" cy="96" r="7" fill="#f2a7b8" opacity="0.45" />
       <circle cx="126" cy="96" r="7" fill="#f2a7b8" opacity="0.45" />
       <g className="cat-eyes">

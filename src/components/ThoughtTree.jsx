@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { buildStage, getEnding, STAGE_TITLES } from '../game/engine'
-import { tags } from '../game/content'
+import { buildStage, getEnding, thoughtText } from '../game/engine'
+import { tagColors } from '../game/content'
+import { useGame } from '../game/store'
 import CatAvatar from './CatAvatar'
 
 const W = 360
@@ -26,18 +27,19 @@ const short = (t, n = 18) => {
   return clean.length > n ? `${clean.slice(0, n - 1).replace(/[\s.,]+$/, "")}…` : clean
 }
 
-function buildTree(game) {
+function buildTree(game, L) {
+  const u = L.ui
   const nodes = []
   const links = []
   let lastY = 50
   const stagesShown = game.history.length
 
   for (let i = 0; i < stagesShown; i++) {
-    const stage = buildStage(game, i)
+    const stage = buildStage(game, L, i)
     const rec = game.history[i]
     const y = TOP + i * BLOCK
     links.push({ id: `tr${i}`, d: `M${TRUNK} ${lastY} L${TRUNK} ${y}`, kind: 'trunk' })
-    nodes.push({ id: `e${i}`, kind: 'event', x: TRUNK, y, r: 14, label: `${['I', 'II', 'III', 'IV', 'V'][i]}`, title: `${STAGE_TITLES[i]} — ${stage.speakerName}`, text: stage.text })
+    nodes.push({ id: `e${i}`, kind: 'event', x: TRUNK, y, r: 14, label: `${['I', 'II', 'III', 'IV', 'V'][i]}`, title: `${L.stages[i]} — ${stage.speakerName}`, text: stage.text })
 
     const pending = !rec.chosen
     const leaves = stage.options.filter((o) => o.key !== rec.chosen)
@@ -46,16 +48,16 @@ function buildTree(game) {
       const lx = slot[0]
       const ly = y + slot[1]
       const cx = o.key === 'galaxy' ? (TRUNK + lx) / 2 : lx + 34
-      links.push({ id: `l${i}${o.key}`, d: `M${TRUNK} ${y} Q${cx} ${y + 4} ${lx} ${ly}`, kind: pending ? 'pending' : 'leaf', color: tags[o.tag].color })
+      links.push({ id: `l${i}${o.key}`, d: `M${TRUNK} ${y} Q${cx} ${y + 4} ${lx} ${ly}`, kind: pending ? 'pending' : 'leaf', color: tagColors[o.tag] })
       nodes.push({
         id: `o${i}${o.key}`,
         kind: pending ? 'pending' : 'leaf',
         x: lx,
         y: ly,
         r: o.key === 'galaxy' ? 9 : 7,
-        color: tags[o.tag].color,
+        color: tagColors[o.tag],
         star: o.key === 'galaxy',
-        title: pending ? `Possible path · ${tags[o.tag].label}` : `Path not taken · ${tags[o.tag].label}`,
+        title: `${pending ? u.possible : u.notTaken} · ${L.tags[o.tag]}`,
         text: o.text,
       })
     })
@@ -64,7 +66,7 @@ function buildTree(game) {
       const [tx, ty] = THOUGHT_SLOTS[k]
       const [px, py] = k === 0 ? [TRUNK, y] : [THOUGHT_SLOTS[k - 1][0], y + THOUGHT_SLOTS[k - 1][1]]
       links.push({ id: `lt${i}${k}`, d: `M${px} ${py} Q${(px + tx) / 2 + 18} ${(py + y + ty) / 2 - 16} ${tx} ${y + ty}`, kind: 'thought' })
-      nodes.push({ id: `t${i}${k}`, kind: 'thought', x: tx, y: y + ty, r: 11, label: String(k + 1), title: `Overthought #${k + 1}`, text: t })
+      nodes.push({ id: `t${i}${k}`, kind: 'thought', x: tx, y: y + ty, r: 11, label: String(k + 1), title: u.overthought.replace('{n}', k + 1), text: thoughtText(t, game, L) })
     })
 
     if (rec.chosen) {
@@ -77,10 +79,10 @@ function buildTree(game) {
         x: TRUNK,
         y: cy,
         r: 12,
-        color: tags[opt.tag].color,
+        color: tagColors[opt.tag],
         star: opt.key === 'galaxy',
         caption: short(opt.text),
-        title: `Chosen · ${tags[opt.tag].label}${rec.inCharacter ? ' · in character ★' : ''}`,
+        title: `${u.chosen} · ${L.tags[opt.tag]}${rec.inCharacter ? ` · ${u.inCharShort}` : ''}`,
         text: `${opt.text}\n\n${opt.reply.name}: ${opt.reply.text}`,
       })
       lastY = cy
@@ -91,17 +93,18 @@ function buildTree(game) {
 
   let height = lastY + 70
   if (game.phase === 'done' && game.endingId) {
-    const ending = getEnding(game.endingId)
+    const ending = getEnding(game.endingId, L)
     const vy = lastY + 90
     links.push({ id: 'tv', d: `M${TRUNK} ${lastY} L${TRUNK} ${vy}`, kind: 'trunk' })
-    nodes.push({ id: 'verdict', kind: 'verdict', x: TRUNK, y: vy, r: 22, label: ending.icon, title: 'Verdict', text: `${ending.title}. ${ending.sentence}` })
+    nodes.push({ id: 'verdict', kind: 'verdict', x: TRUNK, y: vy, r: 22, label: ending.icon, title: u.verdictNode, text: `${ending.title}. ${ending.sentence}` })
     height = vy + 70
   }
   return { nodes, links, height }
 }
 
 export default function ThoughtTree({ game, autoScroll = true }) {
-  const { nodes, links, height } = useMemo(() => buildTree(game), [game])
+  const { L } = useGame()
+  const { nodes, links, height } = useMemo(() => buildTree(game, L), [game, L])
   const [selected, setSelected] = useState(null)
   const scroller = useRef(null)
   const active = nodes.find((n) => n.id === selected)
@@ -115,26 +118,26 @@ export default function ThoughtTree({ game, autoScroll = true }) {
   return (
     <div className="tree">
       <div className="tree-head">
-        <h3>Case Tree</h3>
+        <h3>{L.ui.treeTitle}</h3>
         <div className="tree-legend">
-          <span><i className="lg lg-chosen" />chosen</span>
-          <span><i className="lg lg-leaf" />not taken</span>
-          <span><i className="lg lg-thought" />overthought</span>
+          <span><i className="lg lg-chosen" />{L.ui.legendChosen}</span>
+          <span><i className="lg lg-leaf" />{L.ui.legendLeaf}</span>
+          <span><i className="lg lg-thought" />{L.ui.legendThought}</span>
         </div>
       </div>
       <div className="tree-scroll" ref={scroller}>
         <svg viewBox={`0 0 ${W} ${height}`} width="100%" style={{ minHeight: height * 0.6 }}>
           <defs>
             <radialGradient id="tree-glow">
-              <stop offset="0" stopColor="#f2c14e" stopOpacity="0.6" />
-              <stop offset="1" stopColor="#f2c14e" stopOpacity="0" />
+              <stop offset="0" stopColor="#ffd23f" stopOpacity="0.6" />
+              <stop offset="1" stopColor="#ffd23f" stopOpacity="0" />
             </radialGradient>
           </defs>
           {links.map((l) => (
             <path key={l.id} d={l.d} className={`link link-${l.kind}`} stroke={l.kind === 'leaf' || l.kind === 'pending' ? l.color : undefined} />
           ))}
           <g>
-            <circle cx={TRUNK} cy={50} r="30" fill="#3a1b22" stroke="#d4a24c" strokeWidth="3" />
+            <circle cx={TRUNK} cy={50} r="30" fill="#15121e" stroke="#ffd23f" strokeWidth="3" />
             <CatAvatar cat={game.cat} mood="neutral" size={50} x={TRUNK - 25} y={24} animated={false} />
           </g>
           {nodes.map((n) => (
@@ -153,7 +156,7 @@ export default function ThoughtTree({ game, autoScroll = true }) {
                 {n.star ? (
                   <path d={`M0 ${-n.r * 1.3} L${n.r * 0.4} ${-n.r * 0.4} L${n.r * 1.3} ${-n.r * 0.3} L${n.r * 0.6} ${n.r * 0.3} L${n.r * 0.8} ${n.r * 1.2} L0 ${n.r * 0.7} L${-n.r * 0.8} ${n.r * 1.2} L${-n.r * 0.6} ${n.r * 0.3} L${-n.r * 1.3} ${-n.r * 0.3} L${-n.r * 0.4} ${-n.r * 0.4} Z`} fill="#9b7bff" stroke="#efe6ff" strokeWidth="1.5" />
                 ) : (
-                  <circle r={n.r} fill={n.kind === 'event' ? '#3a1b22' : n.kind === 'thought' ? '#efe6ff' : n.kind === 'verdict' ? '#f2c14e' : n.color} stroke={n.kind === 'chosen' ? '#f2c14e' : n.kind === 'event' ? '#d4a24c' : n.kind === 'thought' ? '#9b7bff' : '#2a141b'} strokeWidth={n.kind === 'chosen' ? 3.5 : 2} />
+                  <circle r={n.r} fill={n.kind === 'event' ? '#15121e' : n.kind === 'thought' ? '#efe6ff' : n.kind === 'verdict' ? '#ffd23f' : n.color} stroke={n.kind === 'chosen' ? '#ffd23f' : n.kind === 'event' ? '#ffd23f' : n.kind === 'thought' ? '#9b7bff' : '#15121e'} strokeWidth={n.kind === 'chosen' ? 3.5 : 2} />
                 )}
                 {n.label && (
                   <text textAnchor="middle" dy={n.kind === 'verdict' ? 7 : 4} fontSize={n.kind === 'verdict' ? 20 : n.kind === 'event' ? 10 : 11} fontWeight="800" fill={n.kind === 'thought' ? '#5b3fc9' : '#f4e9d8'}>
@@ -182,7 +185,7 @@ export default function ThoughtTree({ game, autoScroll = true }) {
             <p>{active.text}</p>
           </>
         ) : (
-          <p className="muted">Tap any branch, leaf or thought bubble to read it.</p>
+          <p className="muted">{L.ui.treeHint}</p>
         )}
       </div>
     </div>

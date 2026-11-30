@@ -1,32 +1,98 @@
-import { crimes, twists, personalities, thoughtPools, endings, catNames } from './content'
+import { crimes, twists, personalities, endings, catNames, catNamesLocal } from './content'
+import { fill } from '../i18n'
 
 export const STAGE_COUNT = 5
-export const STAGE_TITLES = ['Arraignment', 'Evidence', 'Witness', 'Twist', 'Closing']
 export const MAX_THOUGHTS = 3
 export const START_STATS = { s: 50, p: 60, d: 50, c: 20 }
+export const TAG_ORDER = ['logic', 'drama', 'chaos', 'lazy', 'cute']
 
-export const statMeta = {
-  s: { label: 'Jury Sympathy', short: 'Sympathy', icon: '🐦', color: '#f29bb0' },
-  p: { label: 'Judge Patience', short: 'Patience', icon: '⚖️', color: '#5aa9e6' },
-  d: { label: 'Cat Dignity', short: 'Dignity', icon: '🎩', color: '#d4a24c' },
-  c: { label: 'Chaos', short: 'Chaos', icon: '🌪️', color: '#f0643c' },
+export const statColors = {
+  s: { icon: '🐦', color: '#f29bb0' },
+  p: { icon: '⚖️', color: '#5aa9e6' },
+  d: { icon: '🎩', color: '#d4a24c' },
+  c: { icon: '🌪️', color: '#f0643c' },
 }
 
-export const speakers = {
-  judge: 'Judge Barkington',
-  prosecutor: 'Prosecutor Coo',
-  jury: 'The Pigeon Jury',
-  narrator: 'Court Reporter',
-}
+const STAGES = [
+  {
+    speaker: 'judge',
+    options: {
+      logic: ['judge', { s: 4, p: 10, d: 8, c: 0 }],
+      drama: ['jury', { s: 12, p: -8, d: -4, c: 6 }],
+      chaos: ['judge', { s: -4, p: -16, d: 6, c: 18 }],
+      lazy: ['judge', { s: 6, p: -6, d: 10, c: 0 }],
+      cute: ['jury', { s: 15, p: 0, d: -2, c: 0 }],
+      galaxy: ['judge', { s: 14, p: -6, d: 16, c: 10 }],
+    },
+  },
+  {
+    speaker: 'prosecutor',
+    options: {
+      logic: ['prosecutor', { s: 4, p: 8, d: 6, c: 0 }],
+      drama: ['jury', { s: 8, p: -4, d: 4, c: 6 }],
+      chaos: ['prosecutor', { s: 2, p: -8, d: 0, c: 12 }],
+      lazy: ['judge', { s: 3, p: -6, d: 12, c: 0 }],
+      cute: ['prosecutor', { s: 12, p: 2, d: -4, c: 0 }],
+      galaxy: ['prosecutor', { s: 10, p: -4, d: 14, c: 8 }],
+    },
+  },
+  {
+    speaker: 'witness',
+    options: {
+      logic: ['witness', { s: 4, p: 8, d: 6, c: 0 }],
+      drama: ['judge', { s: 12, p: -6, d: -6, c: 4 }],
+      chaos: ['witness', { s: -8, p: -10, d: 8, c: 16 }],
+      lazy: ['witness', { s: 4, p: -4, d: 10, c: 0 }],
+      cute: ['witness', { s: 14, p: 0, d: -2, c: 0 }],
+      galaxy: ['witness', { s: 10, p: -6, d: 14, c: 6 }],
+    },
+  },
+  {
+    speaker: 'narrator',
+    options: {
+      logic: ['judge', { s: 6, p: 12, d: 12, c: -6 }],
+      drama: ['jury', { s: 10, p: -8, d: 6, c: 10 }],
+      chaos: ['narrator', { s: -6, p: -18, d: -4, c: 24 }],
+      lazy: ['narrator', { s: 2, p: 4, d: 10, c: 0 }],
+      cute: ['judge', { s: 14, p: 4, d: -2, c: 4 }],
+      galaxy: ['prosecutor', { s: 12, p: -4, d: 14, c: 8 }],
+    },
+  },
+  {
+    speaker: 'judge',
+    options: {
+      logic: ['jury', { s: 6, p: 10, d: 10, c: 0 }],
+      drama: ['judge', { s: 14, p: -12, d: 4, c: 4 }],
+      chaos: ['narrator', { s: -10, p: -14, d: 12, c: 20 }],
+      lazy: ['jury', { s: 6, p: -2, d: 12, c: 0 }],
+      cute: ['jury', { s: 18, p: 2, d: -6, c: 0 }],
+      galaxy: ['judge', { s: 16, p: -2, d: 16, c: 8 }],
+    },
+  },
+]
 
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 const clamp = (v) => Math.max(0, Math.min(100, v))
 
-export const getCrime = (id) => crimes.find((c) => c.id === id) || crimes[0]
-export const getTwist = (id) => twists.find((t) => t.id === id) || twists[0]
-export const getPersonality = (id) => personalities.find((p) => p.id === id) || personalities[0]
-export const getEnding = (id) => endings.find((e) => e.id === id) || endings[endings.length - 1]
-export const randomName = () => pick(catNames)
+export const getCrime = (id, L) => {
+  const base = crimes.find((c) => c.id === id) || crimes[0]
+  return { ...base, ...L.crimes[base.id] }
+}
+export const getTwist = (id, L) => {
+  const base = twists.find((t) => t.id === id) || twists[0]
+  return { ...base, ...L.twists[base.id] }
+}
+export const getPersonality = (id, L) => {
+  const base = personalities.find((p) => p.id === id) || personalities[0]
+  const [name, desc] = L.personalities[base.id]
+  return { ...base, name, desc }
+}
+export const getEnding = (id, L) => {
+  const base = endings.find((e) => e.id === id) || endings[endings.length - 1]
+  const [title, sentence] = L.endings[base.id]
+  return { ...base, title, sentence }
+}
+export const randomName = (lang) => pick(catNamesLocal[lang] || catNames)
 
 export function createGame(cat, crimeId) {
   return {
@@ -48,100 +114,51 @@ export function createGame(cat, crimeId) {
   }
 }
 
-function option(key, tag, text, effects, speaker, reply) {
-  return { key, tag, text, effects, reply: { speaker, text: reply } }
+export function buildStage(game, L, index = game.stage) {
+  const crime = getCrime(game.crimeId, L)
+  const twist = getTwist(game.twistId, L)
+  const record = game.history[index] || { thoughts: [] }
+  const def = STAGES[index]
+  const loc = L.stage[index]
+  const vars = {
+    name: game.cat.name,
+    charge: crime.charge,
+    evidence: crime.evidence,
+    w: crime.witness,
+    testimony: crime.testimony,
+    intro: twist.intro,
+    thing: twist.thing,
+    thingAcc: twist.thingAcc,
+    act: twist.act,
+  }
+  const unlocked = record.thoughts.length >= MAX_THOUGHTS
+  const keys = unlocked ? [...TAG_ORDER, 'galaxy'] : TAG_ORDER
+  const nameOf = (speaker) => (speaker === 'witness' ? crime.witness : L.speakers[speaker])
+
+  return {
+    index,
+    title: L.stages[index],
+    speaker: def.speaker,
+    speakerName: nameOf(def.speaker),
+    text: fill(loc.text, vars),
+    unlocked,
+    options: keys.map((key) => {
+      const [speaker, effects] = def.options[key]
+      const [text, reply] = loc.options[key]
+      return {
+        key,
+        tag: key === 'galaxy' ? 'brain' : key,
+        text: fill(text, vars),
+        effects,
+        reply: { speaker, name: nameOf(speaker), text: fill(reply, vars) },
+      }
+    }),
+  }
 }
 
-export function buildStage(game, index = game.stage) {
-  const crime = getCrime(game.crimeId)
-  const twist = getTwist(game.twistId)
-  const name = game.cat.name
-  const w = crime.witness.name
-  const record = game.history[index] || { thoughts: [] }
-  let stage
-
-  if (index === 0) {
-    stage = {
-      speaker: 'judge',
-      text: `Order in the court! ${name}, you stand accused of ${crime.charge}. How do you plead?`,
-      options: [
-        option('logic', 'logic', 'Plead not guilty. Calmly. With unbroken eye contact.', { s: 4, p: 10, d: 8, c: 0 }, 'judge', 'Hm. A composed defendant. The court notes your excellent posture.'),
-        option('drama', 'drama', 'Collapse onto the floor: "I have been FRAMED!"', { s: 12, p: -8, d: -4, c: 6 }, 'jury', 'The pigeons gasp in unison. One of them faints into the popcorn.'),
-        option('chaos', 'chaos', "Slowly push the judge's water glass off the bench.", { s: -4, p: -16, d: 6, c: 18 }, 'judge', '…Was that a plea or a threat? The record will say "both".'),
-        option('lazy', 'lazy', "Fall asleep in the defendant's chair.", { s: 6, p: -6, d: 10, c: 0 }, 'judge', 'Let the record show the defendant pleaded "zzz".'),
-        option('cute', 'cute', 'Blink slowly at the jury. Twice.', { s: 15, p: 0, d: -2, c: 0 }, 'jury', 'Three pigeons blink back. This is a serious problem for the prosecution.'),
-      ],
-      galaxy: option('galaxy', 'brain', 'Plead "Schrödinger": both guilty and innocent until someone opens the box.', { s: 14, p: -6, d: 16, c: 10 }, 'judge', 'I… need a moment. And possibly a physics degree.'),
-    }
-  } else if (index === 1) {
-    stage = {
-      speaker: 'prosecutor',
-      text: `Exhibit A, Your Honour: ${crime.evidence}. The prosecution rests its feathers. Coo.`,
-      options: [
-        option('logic', 'logic', '"That evidence is circumstantial and, frankly, suspicious."', { s: 4, p: 8, d: 6, c: 0 }, 'prosecutor', 'Suspicious?! I found it myself! …Under the sofa. Coo.'),
-        option('drama', 'drama', '"It is not destruction. It is contemporary art."', { s: 8, p: -4, d: 4, c: 6 }, 'jury', 'Two pigeons nod knowingly. One asks if it is for sale.'),
-        option('chaos', 'chaos', '"It was the dog. It is always the dog."', { s: 2, p: -8, d: 0, c: 12 }, 'prosecutor', 'There is no dog in this — wait. Is there a dog? Somebody check for a dog.'),
-        option('lazy', 'lazy', 'Lick one paw for an uncomfortably long time.', { s: 3, p: -6, d: 12, c: 0 }, 'judge', 'Counsel, does your client intend to respond, or just… continue?'),
-        option('cute', 'cute', 'Purr loudly at Exhibit A until it feels guilty.', { s: 12, p: 2, d: -4, c: 0 }, 'prosecutor', 'Stop purring at my evidence! It is getting emotional. Coo.'),
-      ],
-      galaxy: option('galaxy', 'brain', '"Evidence is matter. Matter is energy. I am a cat. Checkmate."', { s: 10, p: -4, d: 14, c: 8 }, 'prosecutor', 'I have a law degree from a park bench. I cannot argue with that. Coo.'),
-    }
-  } else if (index === 2) {
-    stage = {
-      speaker: 'witness',
-      speakerName: w,
-      text: `The court calls ${w} to the stand. — "${crime.witness.testimony}"`,
-      options: [
-        option('logic', 'logic', '"Where exactly were you at the time of the incident?"', { s: 4, p: 8, d: 6, c: 0 }, 'witness', `${w} hesitates. "I was… nearby. Ish. Generally in the area."`),
-        option('drama', 'drama', 'Burst into tears and demand a tiny tissue.', { s: 12, p: -6, d: -6, c: 4 }, 'judge', 'Somebody get the defendant a tissue. A small one. No, smaller.'),
-        option('chaos', 'chaos', 'Hiss at the witness. Long. Theatrical. Unnecessary.', { s: -8, p: -10, d: 8, c: 16 }, 'witness', `${w} refuses to say anything further without a lawyer.`),
-        option('lazy', 'lazy', 'Yawn so wide that the witness forgets the question.', { s: 4, p: -4, d: 10, c: 0 }, 'witness', '"Sorry, what was I saying? What is a crime? Who am I?"'),
-        option('cute', 'cute', 'Gently headbutt the witness stand.', { s: 14, p: 0, d: -2, c: 0 }, 'witness', '"…I may have been mistaken about everything. Look at him."'),
-      ],
-      galaxy: option('galaxy', 'brain', '"Can a witness truly witness, if they have never been a cat?"', { s: 10, p: -6, d: 14, c: 6 }, 'witness', `${w} stares into the middle distance, questioning its own existence.`),
-    }
-  } else if (index === 3) {
-    const { thing, verb, Verb } = twist
-    stage = {
-      speaker: 'narrator',
-      text: twist.intro,
-      options: [
-        option('logic', 'logic', `Resist. A cat of principle does not ${verb} the ${thing}.`, { s: 6, p: 12, d: 12, c: -6 }, 'judge', 'Remarkable self-control. The court is genuinely impressed.'),
-        option('drama', 'drama', `${Verb} the ${thing} in slow motion, as interpretive dance.`, { s: 10, p: -8, d: 6, c: 10 }, 'jury', 'The jury gives it a standing ovation. On one leg each.'),
-        option('chaos', 'chaos', `Abandon the trial and ${verb} the ${thing} at full speed.`, { s: -6, p: -18, d: -4, c: 24 }, 'narrator', 'Papers fly. A pigeon loses a feather. The stenographer screams.'),
-        option('lazy', 'lazy', `Watch the ${thing} with one eye. Too much effort.`, { s: 2, p: 4, d: 10, c: 0 }, 'narrator', 'A single ear twitches. That is all the court is going to get.'),
-        option('cute', 'cute', `Bring the ${thing} to the judge as a gift.`, { s: 14, p: 4, d: -2, c: 4 }, 'judge', '…Thank you? I will put it in evidence. Or the bin. Probably the bin.'),
-      ],
-      galaxy: option('galaxy', 'brain', `Realise the ${thing} was planted by the prosecution as a test. Point at the pigeon.`, { s: 12, p: -4, d: 14, c: 8 }, 'prosecutor', 'That is a baseless accusation! …Who told you? Coo?!'),
-    }
-  } else {
-    stage = {
-      speaker: 'judge',
-      text: `The defence may now give its closing statement. Choose your words carefully, ${name}.`,
-      options: [
-        option('logic', 'logic', '"There is no motive. I already own everything in this house."', { s: 6, p: 10, d: 10, c: 0 }, 'jury', 'The pigeons scribble furiously. That was a strong point.'),
-        option('drama', 'drama', 'Deliver a nine-minute monologue ending in "…and THAT is why I am innocent."', { s: 14, p: -12, d: 4, c: 4 }, 'judge', 'That was… very long. But I did cry a little. Do not tell anyone.'),
-        option('chaos', 'chaos', '"I regret nothing. I would do it again." *knocks over the microphone*', { s: -10, p: -14, d: 12, c: 20 }, 'narrator', 'The microphone hits the floor. Somehow, it still counts as a mic drop.'),
-        option('lazy', 'lazy', '"Mrrp." Then go back to sleep.', { s: 6, p: -2, d: 12, c: 0 }, 'jury', 'Short. Mysterious. Powerful. The pigeons are deeply divided.'),
-        option('cute', 'cute', 'Show the jury one tiny toe bean. Hold eye contact.', { s: 18, p: 2, d: -6, c: 0 }, 'jury', 'A pigeon whispers "look at the bean". The jury is lost.'),
-      ],
-      galaxy: option('galaxy', 'brain', '"The real crime was the friends we knocked off the table along the way."', { s: 16, p: -2, d: 16, c: 8 }, 'judge', 'The court will need to think about that for several years.'),
-    }
-  }
-
-  const unlocked = record.thoughts.length >= MAX_THOUGHTS
-  const options = unlocked ? [...stage.options, stage.galaxy] : stage.options
-  return {
-    ...stage,
-    index,
-    title: STAGE_TITLES[index],
-    speakerName: stage.speakerName || speakers[stage.speaker],
-    options: options.map((o) => ({
-      ...o,
-      reply: { ...o.reply, name: o.reply.speaker === 'witness' ? w : speakers[o.reply.speaker] },
-    })),
-    unlocked,
-  }
+export function optionEffects(game, key) {
+  const def = STAGES[game.stage].options[key]
+  return def ? def[1] : null
 }
 
 export function applyEffects(stats, effects, multiplier = { up: 1, down: 1 }) {
@@ -157,21 +174,27 @@ export function applyEffects(stats, effects, multiplier = { up: 1, down: 1 }) {
   return { stats: next, deltas }
 }
 
-export function effectsFor(opt, personalityId) {
-  const tag = getPersonality(personalityId).tag
-  const inCharacter = opt.tag === tag
+export function effectsFor(key, personalityId) {
+  const tag = (personalities.find((p) => p.id === personalityId) || personalities[0]).tag
+  const inCharacter = key === tag
   return { inCharacter, multiplier: inCharacter ? { up: 1.5, down: 0.5 } : { up: 1, down: 1 } }
 }
 
-export function nextThought(game) {
-  const crime = getCrime(game.crimeId)
+export function nextThoughtId(game, L) {
   const record = game.history[game.stage]
-  const level = Math.min(record.thoughts.length, thoughtPools.length - 1)
+  const level = Math.min(record.thoughts.length, L.thoughts.length - 1)
   const used = new Set(game.history.flatMap((h) => h.thoughts))
-  const fill = (t) => t.replaceAll('{thing}', crime.thing).replaceAll('{name}', game.cat.name)
-  const pool = thoughtPools[level].map(fill)
-  const fresh = pool.filter((t) => !used.has(t))
-  return pick(fresh.length ? fresh : pool)
+  const ids = L.thoughts[level].map((_, i) => `${level}-${i}`)
+  const fresh = ids.filter((id) => !used.has(id))
+  return pick(fresh.length ? fresh : ids)
+}
+
+export function thoughtText(id, game, L) {
+  const m = /^(\d)-(\d+)$/.exec(id)
+  if (!m) return id
+  const t = L.thoughts[+m[1]]?.[+m[2]]
+  if (!t) return id
+  return fill(t, { thing: getCrime(game.crimeId, L).thing, name: game.cat.name })
 }
 
 export function computeEnding(game) {
@@ -188,11 +211,21 @@ export function computeEnding(game) {
   return 'notuna'
 }
 
-export function interruptLine(game) {
-  if (game.forced === 'mistrial') {
-    return { speaker: 'narrator', name: speakers.narrator, text: 'The overthinking reaches critical mass. Furniture begins to levitate. The court descends into chaos.' }
+export function interruptLine(game, L) {
+  if (game.forced === 'mistrial') return { speaker: 'narrator', name: L.speakers.narrator, text: L.interrupt.mistrial }
+  return { speaker: 'judge', name: L.speakers.judge, text: L.interrupt.contempt }
+}
+
+export function currentLine(game, L) {
+  if (!game || game.phase === 'done') return null
+  if (game.phase === 'prompt') {
+    const stage = buildStage(game, L)
+    return { speaker: stage.speaker, name: stage.speakerName, text: stage.text }
   }
-  return { speaker: 'judge', name: speakers.judge, text: 'ENOUGH! The defendant has been staring into the void for eleven minutes. I am done. DONE!' }
+  if (game.interrupted) return interruptLine(game, L)
+  const stage = buildStage(game, L)
+  const chosen = stage.options.find((o) => o.key === game.history[game.stage].chosen)
+  return chosen ? chosen.reply : null
 }
 
 export function moodFor(game) {
@@ -202,6 +235,55 @@ export function moodFor(game) {
   }
   if (game.interrupted) return 'shock'
   const rec = game.history[game.stage]
-  const map = { cute: 'happy', chaos: 'smug', drama: 'sad', lazy: 'sleepy', logic: 'smug', brain: 'happy' }
-  return map[rec?.chosen === 'galaxy' ? 'brain' : rec?.chosen] || 'neutral'
+  const map = { cute: 'happy', chaos: 'smug', drama: 'sad', lazy: 'sleepy', logic: 'smug', galaxy: 'happy' }
+  return map[rec?.chosen] || 'neutral'
+}
+
+export function buildReplay(game, L) {
+  const steps = []
+  const done = []
+  let stats = { ...START_STATS }
+  const crime = getCrime(game.crimeId, L)
+  const cat = { name: game.cat.name, speaker: 'cat' }
+
+  game.history.forEach((rec, i) => {
+    const full = { ...game, stage: i, history: [...done, rec] }
+    const stage = buildStage(full, L, i)
+    const base = { ...game, stage: i, phase: 'prompt', history: [...done, { ...rec, thoughts: [], chosen: null }] }
+    steps.push({ game: base, stage: i, stats, speaker: stage.speaker, name: stage.speakerName, text: stage.text, mood: 'neutral' })
+
+    rec.thoughts.forEach((t, k) => {
+      stats = applyEffects(stats, { p: -6, c: 4 }).stats
+      const partial = { ...base, history: [...done, { ...rec, thoughts: rec.thoughts.slice(0, k + 1), chosen: null }] }
+      steps.push({ game: partial, stage: i, stats, speaker: cat.speaker, name: cat.name, text: thoughtText(t, game, L), mood: 'shock', thinking: true })
+    })
+
+    if (rec.chosen) {
+      const opt = stage.options.find((o) => o.key === rec.chosen)
+      const after = { ...game, stage: i, phase: 'reply', interrupted: false, history: [...done, rec] }
+      const mood = moodFor(after)
+      steps.push({ game: { ...after, history: [...done, { ...rec, chosen: null }] }, stage: i, stats, speaker: cat.speaker, name: cat.name, text: opt.text, mood })
+      Object.entries(rec.deltas || {}).forEach(([k, v]) => {
+        stats = { ...stats, [k]: Math.max(0, Math.min(100, stats[k] + v)) }
+      })
+      steps.push({ game: after, stage: i, stats, speaker: opt.reply.speaker, name: opt.reply.name, text: opt.reply.text, mood, deltas: rec.deltas, tag: opt.tag })
+    } else if (game.interrupted) {
+      const line = interruptLine(game, L)
+      steps.push({ game: { ...base, history: [...done, rec] }, stage: i, stats, ...line, mood: 'shock' })
+    }
+    done.push(rec)
+  })
+
+  const ending = getEnding(game.endingId, L)
+  steps.push({
+    game,
+    stage: game.history.length - 1,
+    stats: game.stats,
+    speaker: 'judge',
+    name: L.speakers.judge,
+    text: `${ending.icon} ${ending.title}. ${ending.sentence}`,
+    mood: ending.good ? 'happy' : 'sad',
+    final: true,
+  })
+  return steps.map((s) => ({ ...s, witness: crime.emoji }))
 }

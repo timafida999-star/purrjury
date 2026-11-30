@@ -1,9 +1,11 @@
-import { statMeta } from '../game/engine'
+import { statColors } from '../game/engine'
+import { useGame } from '../game/store'
 
 export default function StatBars({ stats, deltas, deltaKey }) {
+  const { L } = useGame()
   return (
     <div className="stats">
-      {Object.entries(statMeta).map(([k, m]) => {
+      {Object.entries(statColors).map(([k, m]) => {
         const v = stats[k]
         const d = deltas?.[k]
         const danger = (k === 'p' && v <= 20) || (k === 'c' && v >= 80)
@@ -11,7 +13,7 @@ export default function StatBars({ stats, deltas, deltaKey }) {
           <div key={k} className={`stat ${danger ? 'stat-danger' : ''}`}>
             <div className="stat-top">
               <span>
-                {m.icon} {m.short}
+                {m.icon} {L.stats[k][1]}
               </span>
               <b>{v}</b>
               {d ? (
